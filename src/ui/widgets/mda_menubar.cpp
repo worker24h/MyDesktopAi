@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <mda_logger.h>
 #include "mda_menubar.h"
+#include "config/mda_config.h"
 #include "../mda_theme.h"
 #include "assets/fonts/mda_fonts.h"
 #include "mda_statusbar.h"
@@ -22,8 +23,8 @@ static lv_obj_t *mda_menubar_icon_create(lv_obj_t *parent, const char *icon) {
     return label;
 }
 
-void mda_switch_page(mda_page_t *active_page) {
-    lv_obj_t *icon = active_page->icon;
+void mda_switch_page(mda_page_t *next_page) {
+    lv_obj_t *icon = next_page->icon;
     lv_obj_set_style_text_color(icon_actived, lv_color_hex(MDA_COLOR_NAV_OFF), 0);    // 上一个恢复默认颜色
     lv_obj_set_style_text_color(icon, lv_color_hex(MDA_COLOR_PINK), 0);  // 当前页高亮
 
@@ -31,7 +32,7 @@ void mda_switch_page(mda_page_t *active_page) {
     lv_screen_load_anim_t anim = (lv_obj_get_index(icon) > lv_obj_get_index(icon_actived))
                              ? LV_SCR_LOAD_ANIM_MOVE_LEFT
                              : LV_SCR_LOAD_ANIM_MOVE_RIGHT;
-    lv_screen_load_anim(active_page->page, anim, 300, 0, false);
+    lv_screen_load_anim(next_page->page, anim, 300, 0, false);
     icon_actived = icon;
 }
 
@@ -40,16 +41,25 @@ static void mda_menubar_common_actived(lv_event_t *e) {
     if (icon == icon_actived) {
         return;    // 就在当前页，忽略
     }
-    if (mda_pages_ptr->home.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->home);
-        logger.info("statusbar", "1 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
-    } else if (mda_pages_ptr->smile.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->smile); 
-        logger.info("statusbar", "2 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
-    } else if (mda_pages_ptr->settings.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->settings);
-        logger.info("statusbar", "3 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+    
+    for (int i = 0; i < MDA_ARRAY_LEN(mda_pages_ptr->screen_pages); i++) {
+        if (mda_pages_ptr->screen_pages[i].icon == icon_actived) {
+            mda_pages_ptr->last_page = &(mda_pages_ptr->screen_pages[i]);
+            //logger.info("statusbar", "mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+            break;
+        }
     }
+
+    // if (mda_pages_ptr->screen_pages[0].icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->screen_pages[0]);
+    //     logger.info("statusbar", "1 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+    // } else if (mda_pages_ptr->screen_pages[1].icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->screen_pages[1]); 
+    //     logger.info("statusbar", "2 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+    // } else if (mda_pages_ptr->screen_pages[3].icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->screen_pages[3]);
+    //     logger.info("statusbar", "3 mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+    // }
     mda_page_t *active_page = (mda_page_t *)lv_event_get_user_data(e);
     mda_switch_page(active_page);
     //lv_obj_remove_flag(pages->menu_bar, LV_OBJ_FLAG_HIDDEN);
@@ -63,26 +73,54 @@ static void mda_menubar_chat_icon_actived(lv_event_t *e) {
     if (icon == icon_actived) {
         return;    // 点的就是当前页
     }
-    if (mda_pages_ptr->home.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->home);
-    } else if (mda_pages_ptr->smile.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->smile);
-    } else if (mda_pages_ptr->settings.icon == icon_actived) {
-        mda_pages_ptr->last_page = &(mda_pages_ptr->settings);
+    
+    for (int i = 0; i < MDA_ARRAY_LEN(mda_pages_ptr->screen_pages); i++) {
+        if (mda_pages_ptr->screen_pages[i].icon == icon_actived) {
+            mda_pages_ptr->last_page = &(mda_pages_ptr->screen_pages[i]);
+            logger.info("statusbar", "mda_pages_ptr->last_page=0x%p", mda_pages_ptr->last_page);
+            break;
+        }
     }
-    /**
-     * 需要将menu_bar隐藏，换成声音btn
-     * 将return btn设置显示，时间设置隐藏
-     */ 
-    lv_obj_t *parent = lv_obj_get_parent(icon); // parent=>menu_bar 
-    lv_obj_add_flag(parent, LV_OBJ_FLAG_HIDDEN);
-    mda_statusbar_set_mode(MDA_STATUSBAR_SUBPAGE, "AI助手");
-
+    // if (mda_pages_ptr->home.icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->home);
+    // } else if (mda_pages_ptr->smile.icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->smile);
+    // } else if (mda_pages_ptr->settings.icon == icon_actived) {
+    //     mda_pages_ptr->last_page = &(mda_pages_ptr->settings);
+    // }
     // 切换页面
-    mda_page_t *active_page = (mda_page_t *)lv_event_get_user_data(e);
-    mda_switch_page(active_page);
+    mda_page_t *next_page = (mda_page_t *)lv_event_get_user_data(e);
+    mda_switch_page(next_page);
 }
 
+void mda_screen_smooth_gesture_cb(lv_event_t *e) {
+    lv_dir_t dir = lv_indev_get_gesture_dir(lv_event_get_indev(e));
+    mda_page_t* cur_page = (mda_page_t*)lv_event_get_user_data(e);
+
+    int index = cur_page->type;
+    if (dir == LV_DIR_RIGHT) {
+        if (index == 0) {
+            index = page_max - 1;
+        } else {
+            index--;
+        }
+    } else if (dir == LV_DIR_LEFT) {
+        if (index == page_max - 1) {
+            index = 0;
+        } else {
+            index++;
+        }
+    }
+    mda_switch_page(&(mda_pages_ptr->screen_pages[index]));
+}
+
+// 绑定手势切换
+void mda_screen_smooth() {
+    lv_obj_add_event(mda_pages_ptr->screen_pages[page_home].page, mda_screen_smooth_gesture_cb, LV_EVENT_GESTURE, &(mda_pages_ptr->screen_pages[page_home]));
+    lv_obj_add_event(mda_pages_ptr->screen_pages[page_smile].page, mda_screen_smooth_gesture_cb, LV_EVENT_GESTURE, &(mda_pages_ptr->screen_pages[page_smile]));
+    lv_obj_add_event(mda_pages_ptr->screen_pages[page_chat].page, mda_screen_smooth_gesture_cb, LV_EVENT_GESTURE, &(mda_pages_ptr->screen_pages[page_chat]));
+    lv_obj_add_event(mda_pages_ptr->screen_pages[page_settings].page, mda_screen_smooth_gesture_cb, LV_EVENT_GESTURE, &(mda_pages_ptr->screen_pages[page_settings]));
+}
 
 lv_obj_t *mda_menubar_create(mda_pages_t *pages) {
     mda_pages_ptr = pages;
@@ -102,22 +140,24 @@ lv_obj_t *mda_menubar_create(mda_pages_t *pages) {
 
     lv_obj_t *icon_home = mda_menubar_icon_create(menubar, ICON_HOME);
     lv_obj_set_style_text_color(icon_home, lv_color_hex(MDA_COLOR_PINK), 0);  // 当前页高亮
-    lv_obj_add_event_cb(icon_home, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->home));
-    mda_pages_ptr->home.icon = icon_home;
+    lv_obj_add_event_cb(icon_home, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->screen_pages[0]));
+    mda_pages_ptr->screen_pages[page_home].icon = icon_home;
     icon_actived = icon_home;
 
     lv_obj_t *icon_smile = mda_menubar_icon_create(menubar, ICON_SMILE);
-    lv_obj_add_event_cb(icon_smile, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->smile));
-    mda_pages_ptr->smile.icon = icon_smile;
+    lv_obj_add_event_cb(icon_smile, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->screen_pages[1]));
+    mda_pages_ptr->screen_pages[page_smile].icon = icon_smile;
 
     lv_obj_t *icon_chat = mda_menubar_icon_create(menubar, ICON_MIC);
-    lv_obj_add_event_cb(icon_chat, mda_menubar_chat_icon_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->chat));
-    mda_pages_ptr->chat.icon = icon_chat;
+    lv_obj_add_event_cb(icon_chat, mda_menubar_chat_icon_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->screen_pages[2]));
+    mda_pages_ptr->screen_pages[page_chat].icon = icon_chat;
 
     lv_obj_t *icon_settings = mda_menubar_icon_create(menubar, ICON_SETTINGS);
-    lv_obj_add_event_cb(icon_settings, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->settings));
-    mda_pages_ptr->settings.icon = icon_settings;
+    lv_obj_add_event_cb(icon_settings, mda_menubar_common_actived, LV_EVENT_CLICKED, &(mda_pages_ptr->screen_pages[3]));
+    mda_pages_ptr->screen_pages[page_settings].icon = icon_settings;
 
+    //滑动设置
+    mda_screen_smooth();
     return menubar;
 }
 

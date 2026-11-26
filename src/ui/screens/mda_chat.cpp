@@ -7,13 +7,13 @@
 #include "ui/widgets/mda_robots.h"
 
 
-void mda_chat_create(mda_page_t& chats) {
+void mda_chat_create(mda_page_t* chats) {
     lv_obj_t *chat = lv_obj_create(NULL); //表示一个屏幕
     lv_obj_remove_flag(chat, LV_OBJ_FLAG_SCROLLABLE); //屏幕去掉滚动
     lv_obj_set_style_bg_opa(chat, LV_OPA_TRANSP, 0); //全透明
 
-    chats.page = chat;
-    chats.type = page_chat;
+    chats->page = chat;
+    chats->type = page_chat;
     return;
 }
 

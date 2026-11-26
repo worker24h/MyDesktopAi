@@ -112,66 +112,10 @@ static lv_obj_t *mda_time_create(lv_obj_t *parent) {
     return label;
 }
 
-// 点击左上角返回按钮
-static void return_btn_event_cb(lv_event_t *e) {
-    LV_UNUSED(e);
-    if (s_pages_ptr) {
-        // 1. 恢复底部菜单栏
-        if (s_pages_ptr->menu_bar) {
-            lv_obj_remove_flag(s_pages_ptr->menu_bar, LV_OBJ_FLAG_HIDDEN);
-        }
-        // 2. 切回上一次页面
-        if (s_pages_ptr->last_page) {
-            mda_switch_page(s_pages_ptr->last_page);
-        }
-    }
-    // 3. 状态栏切回根模式：显时间，隐返回区
-    mda_statusbar_set_mode(MDA_STATUSBAR_ROOT);
-}
-
-// 返回按钮容器（return_btn + title_label 横向 flex）
-static lv_obj_t *mda_return_area_create(lv_obj_t *parent) {
-    // 外层 flex 容器
-    lv_obj_t *flex = lv_obj_create(parent);
-    lv_obj_remove_style_all(flex);
-    lv_obj_set_size(flex, LV_SIZE_CONTENT, MAX_STATUSBAR_HEIGHT);
-    lv_obj_set_flex_flow(flex, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(flex, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(flex, 6, 0);
-    lv_obj_add_flag(flex, LV_OBJ_FLAG_HIDDEN); // 默认隐藏
-
-    // 返回按钮：28×20，白色胶囊，圆角 9px
-    lv_obj_t *btn = lv_button_create(flex);
-    lv_obj_remove_style_all(btn);
-    lv_obj_set_size(btn, 28, 20);
-    lv_obj_set_style_radius(btn, 9, 0);
-    lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(MDA_COLOR_WHITE), 0);
-    lv_obj_set_ext_click_area(btn, 15);
-    lv_obj_add_event_cb(btn, return_btn_event_cb, LV_EVENT_CLICKED, nullptr);
-
-    lv_obj_t *arrow = lv_label_create(btn);
-    lv_obj_add_style(arrow, &st_text, 0);
-    lv_obj_set_style_text_font(arrow, &font_icon_20, 0);
-    lv_label_set_text(arrow, ICON_LEFT);
-    lv_obj_center(arrow);
-
-    // 页面标题（唯一的 title_label，set_mode 时更新文字）
-    s_title_label = lv_label_create(flex);
-    lv_obj_add_style(s_title_label, &st_text, 0);
-    lv_obj_set_style_text_font(s_title_label, &font_cn_11b, 0);
-    lv_label_set_text(s_title_label, "");
-
-    return flex;
-}
-
 // 左上角复合区域：时间 / 返回区 互斥叠放（都附在同一父容器，各自独立显隐）
 static void mda_left_area_create(lv_obj_t *parent) {
     time_label = mda_time_create(parent);
     lv_obj_align(time_label, LV_ALIGN_LEFT_MID, 10, 0);
-
-    return_btn = mda_return_area_create(parent);
-    lv_obj_align(return_btn, LV_ALIGN_LEFT_MID, 10, 0);
 }
 
 void mda_statusbar_set_mode(mda_statusbar_mode_t mode, const char *title) {

@@ -8,6 +8,6 @@
 lv_obj_t *mda_menubar_create(mda_pages_t *pages);
 
 // 切换页面, icon高亮状态
-void mda_switch_page(mda_page_t *active_page);
+void mda_switch_page(mda_page_t *next_page);
 
 #endif

@@ -147,7 +147,7 @@ static void mda_robot_observer_cb(lv_observer_t* observer, lv_subject_t* subject
     lv_image_set_src(robot, actived_robot->image_m);
 }
 
-void mda_settings_create(mda_page_t& settings) {
+void mda_settings_create(mda_page_t* settings) {
     lv_obj_t *setting = lv_obj_create(NULL);
     lv_obj_remove_flag(setting, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_style_bg_opa(setting, LV_OPA_TRANSP, 0);
@@ -205,8 +205,8 @@ void mda_settings_create(mda_page_t& settings) {
     lv_obj_add_style(sign_label, &st_text2, 0);
     lv_label_set_text(sign_label, "陪伴每一天～");
 
-    settings.page = setting;
-    settings.type = page_settings;
+    settings->page = setting;
+    settings->type = page_settings;
     return;
 }
 
