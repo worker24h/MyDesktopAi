@@ -51,44 +51,88 @@ static void create_left(lv_obj_t *scr) {
     mda_robot_subscriber(mda_robot_observer_cb, robot);  //订阅样式
 }
 
+static void on_prompt_clicked(lv_event_t *e) {
+    const char *prompt = (const char *)lv_event_get_user_data(e);
+    if (prompt) {
+        // TODO: 触发发送预设问题逻辑，例如 mda_chat_send_prompt(prompt);
+    }
+}
+
+
+static lv_obj_t *create_prompt_card(lv_obj_t *parent,
+                                    const char *text,
+                                    int32_t width,
+                                    bool is_title) {
+
+    lv_obj_t *card = lv_obj_create(parent);
+    lv_obj_remove_style_all(card);
+    lv_obj_set_size(card, width, is_title ? 24 : 36);
+    lv_obj_remove_flag(card, LV_OBJ_FLAG_SCROLLABLE);
+
+    if (is_title) {
+        // 标题行：透明底，仅放提示文字
+        lv_obj_set_style_bg_opa(card, LV_OPA_TRANSP, 0);
+        lv_obj_remove_flag(card, LV_OBJ_FLAG_CLICKABLE);
+    } else {
+        // 问法卡片：白底半透明、胶囊/大圆角、浅蓝描边
+        lv_obj_set_style_radius(card, 12, 0);
+        lv_obj_set_style_bg_color(card, lv_color_hex(MDA_COLOR_WHITE), 0);
+        lv_obj_set_style_bg_opa(card, 210, 0);
+        lv_obj_set_style_border_width(card, 1, 0);
+        lv_obj_set_style_border_color(card, lv_color_hex(MDA_COLOR_WHITE), 0);
+        lv_obj_set_style_bg_color(card, lv_color_hex(0xE0F2FE), LV_STATE_PRESSED);
+        lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(card, on_prompt_clicked, LV_EVENT_CLICKED, (void *)text);
+    }
+
+    lv_obj_t *lbl = lv_label_create(card);
+    lv_obj_add_style(lbl, &st_text2, 0);
+    lv_obj_set_style_text_font(lbl, &font_cn_11b, 0);
+    lv_obj_set_style_text_color(lbl, lv_color_hex(MDA_COLOR_INK2), 0);
+    lv_label_set_text(lbl, text);
+    lv_obj_center(lbl); 
+
+    return card;
+}
+
 /**
  * 左列：问候气泡 + 机器人，竖向排列、水平居中（设计稿 .home-l：x6，宽 146）
  */
 static void create_right(lv_obj_t *chat) {
+    const int32_t right_x = 156;
+    const int32_t right_w = MDA_SCREEN_WIDTH - right_x - 8; // 320 - 156 - 8 = 156
+
     lv_obj_t *chat_list = lv_obj_create(chat);
     lv_obj_remove_style_all(chat_list);
-    lv_obj_set_scrollbar_mode(chat_list, LV_SCROLLBAR_MODE_OFF); //具备滚动功能，但是不要显示滚动条
+    lv_obj_set_pos(chat_list, right_x, 26);
+    lv_obj_set_size(chat_list, right_w, 160);
     lv_obj_set_scroll_dir(chat_list, LV_DIR_VER); //滑动方向
-    //lv_obj_set_flex_flow(chat_list, LV_FLEX_FLOW_ROW_WRAP); //flex格式，自动换行
-    lv_obj_set_pos(chat_list, 124, 26);
-    lv_obj_set_size(chat_list, 312, 190);
-    lv_obj_get_style_pad_column(chat_list, 6);
-    lv_obj_scroll_to_view(chat_list, LV_ANIM_ON); //新消息动画效果
+    lv_obj_set_scrollbar_mode(chat_list, LV_SCROLLBAR_MODE_OFF); //具备滚动功能，但是不要显示滚动条
+    // lv_obj_set_style_bg_opa(chat_list, LV_OPA_COVER, 0);
+    // lv_obj_set_style_bg_color(chat_list, lv_color_hex(MDA_COLOR_RED), 0);
+    
+
+    //lv_obj_get_style_pad_column(chat_list, 6);
+    //lv_obj_scroll_to_view(chat_list, LV_ANIM_ON); //新消息动画效果
 
     lv_obj_t *flex = lv_obj_create(chat_list);
     lv_obj_remove_style_all(flex);
+    lv_obj_set_size(flex, right_w, LV_SIZE_CONTENT);
+    lv_obj_remove_flag(flex, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_flex_flow(flex, LV_FLEX_FLOW_COLUMN_WRAP);
-    //lv_obj_set_style_pad_column(flex, 6, 0);
-    lv_obj_set_style_pad_row(flex, 6, 0);
-    //lv_obj_align(flex, LV_ALIGN_TOP_MID, 0, 20);
+    lv_obj_set_flex_align(flex,
+                          LV_FLEX_ALIGN_START,
+                          LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(flex, 8, 0);
 
-    lv_obj_t *wheather_label = lv_label_create(flex);
-    lv_obj_remove_style_all(wheather_label);
-    lv_obj_set_style_bg_opa(wheather_label, LV_OPA_COVER, 0);
-    lv_obj_set_style_bg_color(wheather_label, lv_color_hex(MDA_COLOR_WHITE), 0);
-    lv_obj_set_style_border_width(wheather_label, 2, 0);
-    lv_obj_set_style_border_color(wheather_label, lv_color_hex(MDA_COLOR_BLUE), 0);
-    lv_label_set_text(wheather_label, "hello");
-
-    lv_obj_t *wheather_label2 = lv_label_create(flex);
-    lv_obj_remove_style_all(wheather_label2);
-    lv_obj_set_style_bg_opa(wheather_label2, LV_OPA_COVER, 0);
-    lv_label_set_text(wheather_label2, "hello");
-    lv_obj_set_style_bg_color(wheather_label2, lv_color_hex(MDA_COLOR_WHITE), 0);
-    lv_obj_set_style_border_width(wheather_label2, 2, 0);
-    lv_obj_set_style_border_color(wheather_label2, lv_color_hex(MDA_COLOR_BLUE), 0);
-
+    
+    create_prompt_card(flex, "试试这样问问我:", right_w, true);
+    create_prompt_card(flex, "今天天气怎么样？", right_w, false);
+    create_prompt_card(flex, "讲个故事！", right_w, false);
+    create_prompt_card(flex, "你是谁？", right_w, false);
 }
+
 
 void mda_chat_create(mda_page_t* chats) {
     lv_obj_t *chat = lv_obj_create(NULL); //表示一个屏幕
@@ -97,6 +141,7 @@ void mda_chat_create(mda_page_t* chats) {
 
     create_left(chat);
     create_right(chat);
+    //create_right2(chat);
 
     chats->page = chat;
     chats->type = page_chat;
