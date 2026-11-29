@@ -138,6 +138,9 @@ h1{font-size:22px;margin:0 0 4px}
 @keyframes pop{from{opacity:0;transform:translateY(5px)}}
 .msg.u{align-self:flex-end;background:#fff;border-bottom-right-radius:4px}
 .msg.b{align-self:flex-start;background:#dcf6e5;border-bottom-left-radius:4px}
+.chat-hint{margin:auto 0;align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:6px}
+.chat-hint b{color:var(--ink-2);font-size:11px;font-weight:600}
+.chat-hint p{margin:0;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(61,139,255,.35);background:var(--card-strong);box-shadow:var(--shadow);font-size:11px;color:var(--ink)}
 .typing i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#5aa97a;margin:0 1.5px;animation:dot 1s infinite}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{transform:translateY(-3px);opacity:.4}}
@@ -331,7 +334,9 @@ input[type=range]{accent-color:var(--violet)}
           <div class="bubble" id="chatBubble">有什么问题<br>都可以问我哦～</div>
           <div id="chatRobot"></div>
         </div>
-        <div class="msgs" id="msgs"></div>
+        <div class="msgs" id="msgs">
+          <div class="chat-hint" id="chatHint"><b>💡 试试这样问我：</b><p>今天天气怎么样？</p><p>讲个故事！</p><p>你是谁？</p></div>
+        </div>
         <div class="holdbar cardx" id="holdBtn"><span class="mic" data-icon="mic"></span><span id="holdTxt">按住说话</span>
           <span class="wave"><i></i><i style="animation-delay:-.2s"></i><i style="animation-delay:-.4s"></i><i style="animation-delay:-.1s"></i><i style="animation-delay:-.3s"></i></span></div>
       </section>
@@ -702,10 +707,11 @@ renderTrack(); setPlaying(false);
 
 /* ============ AI 助手 ============ */
 const msgs = document.getElementById('msgs');
-const QS = ['今天天气怎么样？','给我讲个笑话','你是谁呀？','现在几点了？','推荐一首儿歌'];
+const QS = ['今天天气怎么样？','讲个故事！','给我讲个笑话','你是谁呀？','现在几点了？','推荐一首儿歌'];
 let qi = 0, busy = false, recording = false;
 function answer(q){ const d = new Date();
   if(/天气/.test(q)) return '今天晴，气温 24-28°C，非常适合出去玩呢！☀️';
+  if(/故事/.test(q)) return '从前有只小兔子，每天都给森林里的朋友送胡萝卜，大家都很喜欢它～🐰';
   if(/笑话/.test(q)) return '数学书为什么总是很忧郁？因为它的问题太多啦！😆';
   if(/你是谁/.test(q)) return `我是${document.getElementById('petName').textContent}，会聊天、讲故事、唱歌哦～`;
   if(/几点/.test(q)) return `现在是 ${d.getHours()} 点 ${String(d.getMinutes()).padStart(2,'0')} 分，记得休息眼睛哦～`;
@@ -714,6 +720,7 @@ function addMsg(who, html){ const el = document.createElement('div'); el.classNa
   msgs.appendChild(el); msgs.scrollTop = msgs.scrollHeight; return el; }
 function ask(q){
   busy = true; document.getElementById('chatBubble').style.opacity = 0;
+  document.getElementById('chatHint')?.remove();
   addMsg('u', q); wsIn({type:'asr', text:q});
   setRobot('chatRobot', 'think', 112);
   const t = addMsg('b', '<span class="typing"><i></i><i></i><i></i></span>');
@@ -733,7 +740,6 @@ function endRec(){ if(!recording) return; recording = false; hold.classList.remo
 hold.addEventListener('pointerdown', e => { hold.setPointerCapture(e.pointerId); startRec(); });
 hold.addEventListener('pointerup', endRec); hold.addEventListener('pointercancel', endRec);
 setRobot('chatRobot', 'happy', 112);
-addMsg('u', '今天天气怎么样？'); addMsg('b', answer('天气'));
 
 /* ============ 机器人控制 ============ */
 const ctl = { angle:90, pitch:0, follow:null };

@@ -559,12 +559,18 @@ Expr current_expr();
 | 提示气泡 | 左列 x4–122，y26，10.5px | 有对话后隐藏 |
 | 机器人 | 气泡下方，112 宽（L 缩放 75%） | 倾听 / 思考 / 说话 / 开心 |
 | 消息列表 | x124–312, y26–190 | 可滚动的 `lv_obj`，flex 纵向排列，间距 6；新消息后 `lv_obj_scroll_to_view(msg, LV_ANIM_ON)` |
+| ├ 默认提示 | 消息列表里垂直居中，宽 100% | 没有消息时显示「💡 试试这样问我：」+ 3 行示例问法；第一次提问时删除 |
 | ├ 我的消息 | 靠右，白底，圆角 12（右下角 4） | 最大宽 92% |
 | └ 回答 | 靠左，`BUBBLE_BOT` 底色 | 打字机效果：`lv_timer` 每 45ms 多显示一个字 |
 | 按住说话 | x8, y196, 304×38 | 按下：变蓝底 + 声波动画 + 文字「正在聆听…」；松开：结束录音 |
 
 - 按钮事件：`LV_EVENT_PRESSED` 开始录音，`LV_EVENT_RELEASED` / `LV_EVENT_PRESS_LOST` 结束
 - 只保留最近 20 条消息，超出删除最早的，避免内存增长
+- 默认提示（设计稿 `.chat-hint`）：一个透明容器放在消息列表里，flex 纵向排列，子项水平居中，行间距 6
+  - 标题 `💡 试试这样问我：`：11px，`--ink-2` 灰色
+  - 3 行示例：「今天天气怎么样？」「讲个故事！」「你是谁？」。每行宽 100%，文字居中，内边距 6/10，圆角 12，1.5px 边框（`BLUE` 加 35% 透明度），白底（`st_card_strong`），带阴影
+  - 对应的 LVGL 写法：`lv_obj_set_flex_flow(cont, LV_FLEX_FLOW_COLUMN)`、`lv_obj_set_flex_align(cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER)`、`pad_row = 6`；每行 `lv_obj_set_width(item, lv_pct(100))`，再设置 `border_width` / `border_color` / `border_opa` / `radius`
+  - 收到第一条消息时 `lv_obj_delete(hint)`（或加 `LV_OBJ_FLAG_HIDDEN`），同时隐藏左侧提示气泡
 - 打字机：先 `lv_label_set_text` 空串，再用定时器逐个追加 UTF-8 字符（注意按字符而不是字节切分，用 `lv_text_encoded_next` 之类的方法）
 
 ### 5.4 机器人控制 `scr_control`
