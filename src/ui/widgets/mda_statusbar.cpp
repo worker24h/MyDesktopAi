@@ -15,10 +15,8 @@
 #define TIME_WIFI_REFRESH_MS 1000   // 时间&wifi刷新时间
 #define BATTERY_REFRESH_MS 2000     // 电量刷新间隔
 
-static lv_obj_t *time_label = nullptr;      // 根页面：时间
-static lv_obj_t *return_btn = nullptr;      // 二级页面：返回按钮
-static lv_obj_t *s_title_label = nullptr;   // 二级页面：页面标题
-static const mda_pages_t *s_pages_ptr = nullptr;
+static lv_obj_t *time_label = nullptr;      // 状态栏左侧：时间
+static mda_pages_t *s_pages_ptr = nullptr;
 
 // lv_timer 回调：由 loop() 里的 lv_timer_handler() 定时调用
 static void mda_wifi_event_cb(lv_timer_t *timer) {
@@ -112,27 +110,22 @@ static lv_obj_t *mda_time_create(lv_obj_t *parent) {
     return label;
 }
 
-// 左上角复合区域：时间 / 返回区 互斥叠放（都附在同一父容器，各自独立显隐）
+// 左上角区域：时间
 static void mda_left_area_create(lv_obj_t *parent) {
     time_label = mda_time_create(parent);
     lv_obj_align(time_label, LV_ALIGN_LEFT_MID, 10, 0);
 }
 
 void mda_statusbar_set_mode(mda_statusbar_mode_t mode, const char *title) {
-    if (mode == MDA_STATUSBAR_SUBPAGE) {
-        if (title && s_title_label) {
-            lv_label_set_text(s_title_label, title);
-        }
-        lv_obj_add_flag(time_label, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(return_btn, LV_OBJ_FLAG_HIDDEN);
-    } else {
+    LV_UNUSED(mode);
+    LV_UNUSED(title);
+    if (time_label) {
         lv_obj_remove_flag(time_label, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(return_btn, LV_OBJ_FLAG_HIDDEN);
     }
 }
 
 
-lv_obj_t * mda_statusbar_create(const mda_pages_t *pages) {
+lv_obj_t * mda_statusbar_create(mda_pages_t *pages) {
     s_pages_ptr = pages;
 
     lv_obj_t *status_bar = lv_obj_create(lv_layer_top());

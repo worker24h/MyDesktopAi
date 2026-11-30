@@ -10,7 +10,7 @@ typedef enum {
     MDA_STATUSBAR_SUBPAGE, // 二级页面：隐藏时间，显示 [< 标题]
 } mda_statusbar_mode_t;
 
-lv_obj_t *mda_statusbar_create(const mda_pages_t *pages);
+lv_obj_t *mda_statusbar_create(mda_pages_t *pages);
 
 // 切换模式：SUBPAGE 时传入标题字符串，ROOT 时 title 传 nullptr
 void mda_statusbar_set_mode(mda_statusbar_mode_t mode, const char *title = nullptr);
