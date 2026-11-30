@@ -562,9 +562,80 @@ Expr current_expr();
 | ├ 默认提示 | 消息列表里垂直居中，宽 100% | 没有消息时显示「💡 试试这样问我：」+ 3 行示例问法；第一次提问时删除 |
 | ├ 我的消息 | 靠右，白底，圆角 12（右下角 4） | 最大宽 92% |
 | └ 回答 | 靠左，`BUBBLE_BOT` 底色 | 打字机效果：`lv_timer` 每 45ms 多显示一个字 |
-| 按住说话 | x8, y196, 304×38 | 按下：变蓝底 + 声波动画 + 文字「正在聆听…」；松开：结束录音 |
+| 按住说话 | x8, y196（或对齐底部向上偏移 8px）, 304×40 | 胶囊形状；默认白底+蓝圆钮+「按住说话」；按下浅蓝底+光晕+「正在聆听…」+声波图标 |
 
-- 按钮事件：`LV_EVENT_PRESSED` 开始录音，`LV_EVENT_RELEASED` / `LV_EVENT_PRESS_LOST` 结束
+- **按住说话按钮（`holdbar`）详细设计与分步实现**：
+
+  #### 1. DOM 结构层级（Flex 横向居中布局）
+  ```
+  speaker (外层胶囊底座 304×40，完全圆角，LV_FLEX_FLOW_ROW 居中对齐，间距 8px)
+  ├── mic_btn (麦克风圆钮 28×28，圆形，蓝色背景)
+  │   └── mic_icon (白色图标 ICON_MIC，居中)
+  ├── text_label (提示文字："按住说话" / "正在聆听...")
+  └── wave_cont (动态音浪容器：高度 18px，Flex 横向居中，间距 3px，默认隐藏)
+      ├── bar[0] (宽 4px，LV_RADIUS_CIRCLE 胶囊圆角，蓝色，高度 4~10px 往返动画)
+      ├── bar[1] (宽 4px，LV_RADIUS_CIRCLE 胶囊圆角，蓝色，高度 4~16px 往返动画)
+      ├── bar[2] (宽 4px，LV_RADIUS_CIRCLE 胶囊圆角，蓝色，高度 4~12px 往返动画)
+      ├── bar[3] (宽 4px，LV_RADIUS_CIRCLE 胶囊圆角，蓝色，高度 4~16px 往返动画)
+      └── bar[4] (宽 4px，LV_RADIUS_CIRCLE 胶囊圆角，蓝色，高度 4~9px 往返动画)
+  ```
+
+  #### 2. 两态视觉规格对照表
+  | 属性 / 状态 | 默认状态（未按住） | 按住状态（录音中 / 聆听中） |
+  |---|---|---|
+  | **底座背景** | 白色半透明（`MDA_COLOR_WHITE`，`LV_OPA_90`） | 浅天蓝色（`0xD9E8FF` / `MDA_COLOR_TILE_BLUE`，`LV_OPA_COVER`） |
+  | **底座圆角** | 完全胶囊圆角（`20px` 或 `LV_RADIUS_CIRCLE`） | 保持一致 |
+  | **底座交互** | 开启点击（`LV_OBJ_FLAG_CLICKABLE`），禁止拖动 | 监听 `PRESSED` / `RELEASED` / `PRESS_LOST` |
+  | **麦克风圆钮** | 尺寸 `28×28`，圆角 `LV_RADIUS_CIRCLE`，底色 `MDA_COLOR_BLUE` | 保持底色，增加浅蓝光晕（`outline_width = 6`, `outline_opa = 80`, `outline_color = MDA_COLOR_BLUE`） |
+  | **麦克风图标** | `ICON_MIC`，字体 `&font_icon_20`，颜色 `MDA_COLOR_WHITE`，居中 | 保持一致 |
+  | **提示文字** | **“按住说话”**，字体 `&font_cn_14`（或 `&font_cn_11b`），颜色 `MDA_COLOR_INK` | 文字切换为 **“正在聆听...”** |
+  | **动态声波** | 隐藏（`LV_OBJ_FLAG_HIDDEN`），动画停止 | 显示（解除 `HIDDEN`），启动 5 根竖条的高度往返动画（模仿 CSS `.wave i` 律动效果） |
+
+  #### 3. 详细分步实现指南
+  - **步骤 1：创建外层胶囊底座**
+    - 创建容器：`speaker = lv_obj_create(parent)`，去掉默认样式 `lv_obj_remove_style_all(speaker)`。
+    - 尺寸与对齐：`lv_obj_set_size(speaker, 304, 40)`，底部对齐 `lv_obj_align(speaker, LV_ALIGN_BOTTOM_MID, 0, -8)`。
+    - 圆角与底色：`lv_obj_set_style_radius(speaker, 20, 0)`，`lv_obj_set_style_bg_color(speaker, lv_color_hex(MDA_COLOR_WHITE), 0)`，`lv_obj_set_style_bg_opa(speaker, LV_OPA_90, 0)`。
+    - 布局引擎：设置为横向 Flex，主轴/交叉轴均居中，列间距设为 `8px`：
+      ```cpp
+      lv_obj_set_flex_flow(speaker, LV_FLEX_FLOW_ROW);
+      lv_obj_set_flex_align(speaker, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+      lv_obj_set_style_pad_column(speaker, 8, 0);
+      ```
+    - 交互标记：`lv_obj_add_flag(speaker, LV_OBJ_FLAG_CLICKABLE)`，`lv_obj_remove_flag(speaker, LV_OBJ_FLAG_SCROLLABLE)`。
+
+  - **步骤 2：创建麦克风小圆钮**
+    - 创建子容器：`mic_btn = lv_obj_create(speaker)`，清空样式。
+    - 尺寸与形状：`lv_obj_set_size(mic_btn, 28, 28)`，`lv_obj_set_style_radius(mic_btn, LV_RADIUS_CIRCLE, 0)`。
+    - 底色与穿透：底色为 `MDA_COLOR_BLUE`，并添加 `lv_obj_remove_flag(mic_btn, LV_OBJ_FLAG_CLICKABLE)` 防止阻挡父容器点击。
+    - 图标创建：在 `mic_btn` 内创建 `mic_icon = lv_label_create(mic_btn)`，设置 `lv_label_set_text(mic_icon, ICON_MIC)`，字体 `&font_icon_20`，颜色白色，调用 `lv_obj_center(mic_icon)`。
+
+  - **步骤 3：创建文字提示 Label**
+    - 创建：`text_label = lv_label_create(speaker)`。
+    - 样式：文本设为 `"按住说话"`，字体 `&font_cn_14`（或 `&font_cn_11b`），颜色 `lv_color_hex(MDA_COLOR_INK)`。
+
+  - **步骤 4：创建动态声波容器与音浪竖条**
+    - 创建容器：`wave_cont = lv_obj_create(speaker)`，高度 `16px`，横向 Flex，居中对齐，子项列间距 `2px`，默认隐藏 `LV_OBJ_FLAG_HIDDEN`。
+    - 创建 5 根音浪竖条：循环创建 5 个宽 `3px`、高 `3px`、圆角 `2px` 的纯色对象，底色设为 `MDA_COLOR_BLUE`。
+
+  - **步骤 5：注册事件与两态切换回调（启动/停止音浪动画）**
+    - 编写音浪高度动画回调函数：
+      ```cpp
+      static void wave_bar_anim_cb(void *var, int32_t val) {
+          lv_obj_set_height((lv_obj_t *)var, val);
+      }
+      ```
+    - 按下时（`LV_EVENT_PRESSED`）：
+      1. 底座变浅蓝：`MDA_COLOR_TILE_BLUE`；
+      2. 麦克风圆钮加光晕：`outline_width = 6`, `outline_opa = 80`, `outline_color = MDA_COLOR_BLUE`；
+      3. 变更文字：`"正在聆听..."`；
+      4. 解除隐藏 `wave_cont` 并启动 5 根竖条的往返高度动画（使用 `lv_anim_t`，周期 280~360ms，高度在 3px 到 10~16px 之间往返振荡，交错延迟产生自然波浪感）。
+    - 松开或滑出时（`LV_EVENT_RELEASED` / `LV_EVENT_PRESS_LOST`）：
+      1. 底座恢复白色半透明；
+      2. 麦克风清除光晕（`outline_width = 0`）；
+      3. 恢复文字为 `"按住说话"`；
+      4. 停止并删除竖条动画（`lv_anim_delete`），重置高度为 3px，隐藏 `wave_cont`（释放 CPU 资源）。
+
 - 只保留最近 20 条消息，超出删除最早的，避免内存增长
 - 默认提示（设计稿 `.chat-hint`）：一个透明容器放在消息列表里，flex 纵向排列，子项水平居中，行间距 6
   - 标题 `💡 试试这样问我：`：11px，`--ink-2` 灰色

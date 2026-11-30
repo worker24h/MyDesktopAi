@@ -133,32 +133,129 @@ static void create_right(lv_obj_t *chat) {
     create_prompt_card(flex, "你是谁？", right_w, false);
 }
 
+#define WAVE_BAR_COUNT 5
+
+static lv_obj_t *s_speaker = nullptr;
+static lv_obj_t *s_mic_btn = nullptr;
+static lv_obj_t *s_speaker_text = nullptr;
+static lv_obj_t *s_wave_cont = nullptr;
+static lv_obj_t *s_wave_bars[WAVE_BAR_COUNT] = {nullptr};
+
+static void wave_bar_anim_cb(void *var, int32_t val) {
+    lv_obj_set_height((lv_obj_t *)var, val);
+}
+
+static void start_wave_animation() {
+    static const int32_t max_h[WAVE_BAR_COUNT] = {10, 16, 12, 16, 9};
+    static const uint32_t delays[WAVE_BAR_COUNT] = {0, 120, 240, 60, 180};
+    static const uint32_t periods[WAVE_BAR_COUNT] = {320, 280, 360, 300, 340};
+
+    for (int i = 0; i < WAVE_BAR_COUNT; i++) {
+        if (!s_wave_bars[i]) continue;
+        lv_anim_delete(s_wave_bars[i], wave_bar_anim_cb);
+
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, s_wave_bars[i]);
+        lv_anim_set_values(&a, 4, max_h[i]);
+        lv_anim_set_duration(&a, periods[i]);
+        lv_anim_set_playback_duration(&a, periods[i]);
+        lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+        lv_anim_set_delay(&a, delays[i]);
+        lv_anim_set_exec_cb(&a, wave_bar_anim_cb);
+        lv_anim_start(&a);
+    }
+}
+
+static void stop_wave_animation() {
+    for (int i = 0; i < WAVE_BAR_COUNT; i++) {
+        if (s_wave_bars[i]) {
+            lv_anim_delete(s_wave_bars[i], wave_bar_anim_cb);
+            lv_obj_set_height(s_wave_bars[i], 4);
+        }
+    }
+}
+
+static void on_speaker_touch_cb(lv_event_t *e) {
+    lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_PRESSED) {
+        lv_obj_set_style_bg_color(s_speaker, lv_color_hex(MDA_COLOR_TILE_BLUE), 0);
+        lv_obj_set_style_bg_opa(s_speaker, LV_OPA_COVER, 0);
+        lv_obj_set_style_outline_width(s_mic_btn, 6, 0);
+        lv_obj_set_style_outline_color(s_mic_btn, lv_color_hex(MDA_COLOR_BLUE), 0);
+        lv_obj_set_style_outline_opa(s_mic_btn, 80, 0);
+        lv_label_set_text(s_speaker_text, "正在聆听...");
+        lv_obj_remove_flag(s_wave_cont, LV_OBJ_FLAG_HIDDEN);
+        start_wave_animation(); //开启动画
+    } else if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        lv_obj_set_style_bg_color(s_speaker, lv_color_hex(MDA_COLOR_WHITE), 0);
+        lv_obj_set_style_bg_opa(s_speaker, LV_OPA_90, 0);
+        lv_obj_set_style_outline_width(s_mic_btn, 0, 0);
+        lv_label_set_text(s_speaker_text, "按住说话");
+        stop_wave_animation();
+        lv_obj_add_flag(s_wave_cont, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
 static void create_speak_btn(lv_obj_t *chat) {
-    lv_obj_t *speaker = lv_obj_create(chat);
-    lv_obj_remove_style_all(speaker);
-    lv_obj_remove_flag(speaker, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_align(speaker, LV_ALIGN_BOTTOM_MID, 0, -8); 
-    lv_obj_set_size(speaker, 304, 40);
-    lv_obj_set_style_radius(speaker, 10, 0);
-    lv_obj_set_style_bg_opa(speaker, LV_OPA_90, 0);
-    lv_obj_set_style_bg_color(speaker, lv_color_hex(MDA_COLOR_WHITE), 0);
+    s_speaker = lv_obj_create(chat);
+    lv_obj_remove_style_all(s_speaker);
+    lv_obj_remove_flag(s_speaker, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_speaker, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_align(s_speaker, LV_ALIGN_BOTTOM_MID, 0, -8); 
+    lv_obj_set_size(s_speaker, 304, 40);
+    lv_obj_set_style_radius(s_speaker, 20, 0);
+    lv_obj_set_style_bg_opa(s_speaker, LV_OPA_90, 0);
+    lv_obj_set_style_bg_color(s_speaker, lv_color_hex(MDA_COLOR_WHITE), 0);
+    lv_obj_set_flex_flow(s_speaker, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(s_speaker, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(s_speaker, 8, 0);
 
-    lv_obj_t *btn = lv_obj_create(speaker);
-    lv_obj_remove_style_all(btn);
-    lv_obj_remove_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_size(btn, 40, 40); // 宽高相等
-    lv_obj_set_style_radius(btn, LV_RADIUS_CIRCLE, LV_PART_MAIN);    
-    lv_obj_set_style_bg_opa(btn, LV_OPA_100, 0);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(MDA_COLOR_BLUE), 0);
-    lv_obj_center(btn);
-    lv_obj_t *icon = lv_label_create(btn); 
-    lv_label_set_text(icon, ICON_CHAT);
-    lv_obj_center(icon);
+    // 麦克风圆钮
+    s_mic_btn = lv_obj_create(s_speaker);
+    lv_obj_remove_style_all(s_mic_btn);
+    lv_obj_remove_flag(s_mic_btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_remove_flag(s_mic_btn, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(s_mic_btn, 28, 28);
+    lv_obj_set_style_radius(s_mic_btn, LV_RADIUS_CIRCLE, LV_PART_MAIN);    
+    lv_obj_set_style_bg_opa(s_mic_btn, LV_OPA_100, 0);
+    lv_obj_set_style_bg_color(s_mic_btn, lv_color_hex(MDA_COLOR_BLUE), 0);
 
-    lv_obj_t *text = lv_label_create(speaker); 
-    lv_label_set_text(text, "按住说话");
-    lv_obj_center(text);
+    lv_obj_t *mic_icon = lv_label_create(s_mic_btn);
+    lv_obj_set_style_text_font(mic_icon, &font_icon_20, 0);
+    lv_label_set_text(mic_icon, ICON_MIC);
+    lv_obj_set_style_text_color(mic_icon, lv_color_hex(MDA_COLOR_WHITE), 0);
+    lv_obj_center(mic_icon);
 
+    // 提示文字
+    s_speaker_text = lv_label_create(s_speaker); 
+    lv_label_set_text(s_speaker_text, "按住说话");
+    lv_obj_set_style_text_font(s_speaker_text, &font_cn_14, 0);
+    lv_obj_set_style_text_color(s_speaker_text, lv_color_hex(MDA_COLOR_INK), 0);
+
+    // 动态音浪容器（5 根音浪竖条）
+    s_wave_cont = lv_obj_create(s_speaker);
+    lv_obj_remove_style_all(s_wave_cont);
+    lv_obj_remove_flag(s_wave_cont, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(s_wave_cont, LV_SIZE_CONTENT, 18);
+    lv_obj_set_flex_flow(s_wave_cont, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(s_wave_cont, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(s_wave_cont, 3, 0);
+    lv_obj_add_flag(s_wave_cont, LV_OBJ_FLAG_HIDDEN);
+
+    for (int i = 0; i < WAVE_BAR_COUNT; i++) {
+        s_wave_bars[i] = lv_obj_create(s_wave_cont);
+        lv_obj_remove_style_all(s_wave_bars[i]);
+        lv_obj_remove_flag(s_wave_bars[i], LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_size(s_wave_bars[i], 4, 4);
+        lv_obj_set_style_radius(s_wave_bars[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(s_wave_bars[i], lv_color_hex(MDA_COLOR_BLUE), 0);
+        lv_obj_set_style_bg_opa(s_wave_bars[i], LV_OPA_COVER, 0);
+    }
+
+    // 绑定触摸事件
+    lv_obj_add_event_cb(s_speaker, on_speaker_touch_cb, LV_EVENT_ALL, nullptr);
 }
 
 void mda_chat_create(mda_page_t* chats) {
