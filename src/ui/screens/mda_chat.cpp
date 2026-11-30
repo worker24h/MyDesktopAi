@@ -133,6 +133,33 @@ static void create_right(lv_obj_t *chat) {
     create_prompt_card(flex, "你是谁？", right_w, false);
 }
 
+static void create_speak_btn(lv_obj_t *chat) {
+    lv_obj_t *speaker = lv_obj_create(chat);
+    lv_obj_remove_style_all(speaker);
+    lv_obj_remove_flag(speaker, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_align(speaker, LV_ALIGN_BOTTOM_MID, 0, -8); 
+    lv_obj_set_size(speaker, 304, 40);
+    lv_obj_set_style_radius(speaker, 10, 0);
+    lv_obj_set_style_bg_opa(speaker, LV_OPA_90, 0);
+    lv_obj_set_style_bg_color(speaker, lv_color_hex(MDA_COLOR_WHITE), 0);
+
+    lv_obj_t *btn = lv_obj_create(speaker);
+    lv_obj_remove_style_all(btn);
+    lv_obj_remove_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(btn, 40, 40); // 宽高相等
+    lv_obj_set_style_radius(btn, LV_RADIUS_CIRCLE, LV_PART_MAIN);    
+    lv_obj_set_style_bg_opa(btn, LV_OPA_100, 0);
+    lv_obj_set_style_bg_color(btn, lv_color_hex(MDA_COLOR_BLUE), 0);
+    lv_obj_center(btn);
+    lv_obj_t *icon = lv_label_create(btn); 
+    lv_label_set_text(icon, ICON_CHAT);
+    lv_obj_center(icon);
+
+    lv_obj_t *text = lv_label_create(speaker); 
+    lv_label_set_text(text, "按住说话");
+    lv_obj_center(text);
+
+}
 
 void mda_chat_create(mda_page_t* chats) {
     lv_obj_t *chat = lv_obj_create(NULL); //表示一个屏幕
@@ -141,7 +168,7 @@ void mda_chat_create(mda_page_t* chats) {
 
     create_left(chat);
     create_right(chat);
-    //create_right2(chat);
+    create_speak_btn(chat);
 
     chats->page = chat;
     chats->type = page_chat;

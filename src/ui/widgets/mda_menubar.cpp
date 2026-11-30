@@ -62,7 +62,7 @@ static void mda_menubar_common_actived(lv_event_t *e) {
     // }
     mda_page_t *active_page = (mda_page_t *)lv_event_get_user_data(e);
     mda_switch_page(active_page);
-    //lv_obj_remove_flag(pages->menu_bar, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(mda_pages_ptr->menu_bar, LV_OBJ_FLAG_HIDDEN);
     //将return btn设置隐藏，时间设置显示
     //mda_statusbar_notify(0);
 }
@@ -88,6 +88,7 @@ static void mda_menubar_chat_icon_actived(lv_event_t *e) {
     // } else if (mda_pages_ptr->settings.icon == icon_actived) {
     //     mda_pages_ptr->last_page = &(mda_pages_ptr->settings);
     // }
+    lv_obj_add_flag(mda_pages_ptr->menu_bar, LV_OBJ_FLAG_HIDDEN);
     // 切换页面
     mda_page_t *next_page = (mda_page_t *)lv_event_get_user_data(e);
     mda_switch_page(next_page);

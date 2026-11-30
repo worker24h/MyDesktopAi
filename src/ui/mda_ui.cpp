@@ -10,10 +10,11 @@
 
 static mda_pages_t s_pages;
 
-    mda_pages_e type;
-    lv_obj_t *page;
-    lv_obj_t *icon;
-    void (*mda_screent_page_create)(mda_page_t *page);
+mda_pages_e type;
+lv_obj_t *page;
+lv_obj_t *icon;
+void (*mda_screent_page_create)(mda_page_t *page);
+
 void ui_init() {
     //
     s_pages.screen_pages[page_home]     = {page_home, NULL, NULL, mda_home_create};
